@@ -1,4 +1,3 @@
-
 module keyboard #(
     parameter integer CLK_FREQ = 12_000_000,
     parameter integer ROW_SCAN_US = 1000,
@@ -7,18 +6,12 @@ module keyboard #(
     input  logic       clk,
     input  logic       rst,
 
-    // Строки клавиатуры: FPGA -> клавиатура
     inout  wire [3:0]  rows,
-
-    // Столбцы клавиатуры: клавиатура -> FPGA
     input  logic [3:0] cols,
 
-    // Импульс обнаружения нажатия
     output logic       key_valid,
     output logic [3:0] key_code
 );
-
-    // Параметры таймеров
 
     localparam integer SCAN_DIV =
         (CLK_FREQ / 1000) * ROW_SCAN_US / 1000;
@@ -56,11 +49,6 @@ module keyboard #(
     logic [4:0] sampled_key;
 
 
-    // Управление строками клавиатуры
-    // Активная строка = 1
-    // Неактивные строки = Z
-    // (такая схема описана в документации платы)
-
     genvar i;
 
     generate
@@ -73,19 +61,6 @@ module keyboard #(
     endgenerate
 
 
-    // Декодирование клавиш
-    //
-    // Строки:
-    // 0 - P10
-    // 1 - R11
-    // 2 - T12
-    // 3 - R12
-    //
-    // Столбцы:
-    // 0 - T13
-    // 1 - R13
-    // 2 - T14
-    // 3 - R14
 
     function automatic logic [4:0] decode_key(
         input logic [1:0] row,
@@ -166,9 +141,6 @@ module keyboard #(
 
 
     // Определение нажатой клавиши в текущей строке
-    
-
-    // Индекс единственного активного бита в cols_sync
     logic [1:0] col_bit_index;
 
     always_comb begin
@@ -184,7 +156,6 @@ module keyboard #(
 
         if (|cols_sync) begin
 
-            // Матрица транспонирована (я хз че не так с этой платой)
             sampled_key = decode_key(
                 col_bit_index,       
                 4'b0001 << row_index 
@@ -195,7 +166,7 @@ module keyboard #(
     end
 
 
-    // Основной автомат сканирования и подавления дребезга
+    // сканирование и подавление дребезга
 
     always_ff @(posedge clk) begin
 
@@ -216,46 +187,28 @@ module keyboard #(
 
         end else begin
 
-            // По умолчанию импульс отсутствует
             key_valid <= 1'b0;
-
-
-            // Таймер переключения строк
 
             if (scan_counter >= SCAN_DIV - 1) begin
 
                 scan_counter <= '0;
 
-
-                // Переход к следующей строке
-
                 if (row_index == 2'd3) begin
-
                     row_index <= 2'd0;
-
-
-                    // Полный цикл сканирования закончился
 
                     if (sampled_key == NO_KEY) begin
 
-                        // Клавиша отпущена
                         candidate_key <= NO_KEY;
-
                         debounce_counter <= '0;
-
                         key_pressed <= 1'b0;
 
                     end else begin
-
-                        // Клавиша совпадает с предыдущим кандидатом
 
                         if (sampled_key == candidate_key) begin
 
                             if (debounce_counter < DEBOUNCE_FRAMES)
                                 debounce_counter <= debounce_counter + 1'b1;
 
-
-                            // Клавиша удерживается достаточно долго
                             if (
                                 debounce_counter >= DEBOUNCE_FRAMES - 1 &&
                                 !key_pressed
@@ -270,26 +223,19 @@ module keyboard #(
 
                         end else begin
 
-                            // Обнаружена новая клавиша
                             candidate_key <= sampled_key;
-
                             debounce_counter <= 1;
 
                         end
 
                     end
 
-
-                    // Подготовка к следующему циклу
                     frame_key <= NO_KEY;
 
                 end else begin
 
-                    // Переход к следующей строке
                     row_index <= row_index + 1'b1;
 
-
-                    // Сохраняем найденную клавишу
                     if (sampled_key != NO_KEY)
                         frame_key <= sampled_key;
 

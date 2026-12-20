@@ -1,4 +1,3 @@
-
 module board_top (
     input  logic clk_12mhz,
     input  logic reset_n,
@@ -20,9 +19,6 @@ module board_top (
     logic display_valid;
     logic [4:0] digits_entered;
 
-
-    // Reset synchronizer
-
     always_ff @(posedge clk_12mhz or negedge reset_n) begin
         if (!reset_n) begin
             rst_meta <= 1'b0;
@@ -35,9 +31,6 @@ module board_top (
 
     assign rst = !rst_sync;
 
-
-    // Keyboard
-
     keyboard u_keyboard (
         .clk       (clk_12mhz),
         .rst       (rst),
@@ -47,8 +40,6 @@ module board_top (
         .key_code  (key_code)
     );
 
-
-    // State machine + processor
 
     state_machine u_state_machine (
         .clk            (clk_12mhz),
@@ -62,8 +53,6 @@ module board_top (
         .digits_entered (digits_entered)
     );
 
-
-    // Display controller
 
     display_controller u_display (
         .clk           (clk_12mhz),

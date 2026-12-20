@@ -81,6 +81,4 @@ set_property PACKAGE_PIN A15 [get_ports {seg[30]}]
 set_property PACKAGE_PIN D16 [get_ports {seg[31]}]
 
 
-# I/O standard for displays
-
 set_property IOSTANDARD LVCMOS33 [get_ports {seg[*]}]

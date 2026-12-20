@@ -1,6 +1,3 @@
-
-"""Functional tests for the 16-digit base-conversion processor."""
-
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
@@ -62,7 +59,7 @@ async def reset_dut(dut) -> None:
     await FallingEdge(dut.clk)
     dut.rst.value = 0
 
-    # Wait for the first non-reset rising edge.
+    # Wait for the first non-reset rising edge
     await RisingEdge(dut.clk)
     await ReadOnly()
 
@@ -103,7 +100,6 @@ async def do_convert(
     dut.in_digits.value = packed_digits
     dut.in_overflow.value = input_overflow
 
-    # Start conversion.
     dut.run.value = 1
 
     await RisingEdge(dut.clk)
@@ -116,7 +112,7 @@ async def do_convert(
     result = decode(dut)
     result_overflow = int(dut.out_overflow.value)
 
-    # Lower RUN and re-arm the edge detector.
+    # Lower RUN and re-arm the edge detector
     await FallingEdge(dut.clk)
     dut.run.value = 0
 
@@ -139,9 +135,6 @@ async def test_processor(dut) -> None:
 
     await reset_dut(dut)
 
-    # ---------------------------------------------------------------
-    # Common test values
-    # ---------------------------------------------------------------
     common_values = (
         0,
         1,
@@ -156,12 +149,8 @@ async def test_processor(dut) -> None:
         65535,
     )
 
-    # ---------------------------------------------------------------
-    # Test all supported input bases
-    # ---------------------------------------------------------------
     for input_code, input_base in BASES.items():
 
-        # Maximum number representable by 16 input digits.
         max_input = input_base**DIGIT_COUNT - 1
 
         values = sorted(
@@ -199,9 +188,6 @@ async def test_processor(dut) -> None:
                 f"overflow: {expected_overflow}"
             )
 
-    # ---------------------------------------------------------------
-    # Test input overflow propagation
-    # ---------------------------------------------------------------
     for input_code, input_base in BASES.items():
 
         result, overflow = await do_convert(
@@ -220,11 +206,8 @@ async def test_processor(dut) -> None:
             f"in_overflow was not propagated for base {input_base}"
         )
 
-    # ---------------------------------------------------------------
-    # Explicit boundary cases
-    # ---------------------------------------------------------------
 
-    # 16 binary digits: 1111111111111111
+    # 16 binary digits 1111111111111111
     result, overflow = await do_convert(
         dut,
         value=2**16 - 1,
@@ -234,7 +217,7 @@ async def test_processor(dut) -> None:
     assert result == 0xFFFF
     assert overflow == 0
 
-    # 16 octal digits: 7777777777777777
+    # 16 octal digits 7777777777777777
     result, overflow = await do_convert(
         dut,
         value=8**16 - 1,
@@ -244,7 +227,7 @@ async def test_processor(dut) -> None:
     assert result == 0x0000FFFFFFFFFFFF
     assert overflow == 0
 
-    # 16 decimal digits: 9999999999999999
+    # 16 decimal digits 9999999999999999
     result, overflow = await do_convert(
         dut,
         value=10**16 - 1,

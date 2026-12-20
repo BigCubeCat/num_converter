@@ -1,14 +1,7 @@
-
-"""Functional tests for the SystemVerilog state_machine."""
-
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
 
-
-# ---------------------------------------------------------------
-# Keyboard codes
-# ---------------------------------------------------------------
 
 KEY_A = 0xA
 KEY_B = 0xB
@@ -25,10 +18,6 @@ BASES = {
 
 DIGIT_COUNT = 16
 
-
-# ---------------------------------------------------------------
-# Keyboard interaction
-# ---------------------------------------------------------------
 
 async def press_key(dut, key: int) -> None:
     """
@@ -94,10 +83,6 @@ async def wait_for_result(dut, timeout: int = 5) -> int:
     )
 
 
-# ---------------------------------------------------------------
-# Reset and output checks
-# ---------------------------------------------------------------
-
 async def reset_dut(dut) -> None:
     """Apply synchronous, active-high reset."""
 
@@ -161,10 +146,6 @@ async def return_to_start(dut) -> None:
     check_digit_count(dut, 0)
 
 
-# ---------------------------------------------------------------
-# Main test
-# ---------------------------------------------------------------
-
 @cocotb.test()
 async def test_state_machine(dut) -> None:
     """Test keyboard input, state transitions and base conversion."""
@@ -174,11 +155,6 @@ async def test_state_machine(dut) -> None:
 
     await reset_dut(dut)
 
-
-    # -----------------------------------------------------------
-    # 1. Check that numeric keys are ignored before base selection
-    # -----------------------------------------------------------
-
     await press_key(dut, 1)
     await press_key(dut, 5)
     await press_key(dut, KEY_D)
@@ -187,38 +163,28 @@ async def test_state_machine(dut) -> None:
 
     assert int(dut.display_valid.value) == 0
 
-
-    # -----------------------------------------------------------
-    # 2. Binary input: A -> 1011 -> D
-    #
-    # 1011 (binary) = 11 (decimal) = B (hexadecimal)
-    # -----------------------------------------------------------
-
     await select_base(dut, KEY_A)
 
-    # D must not finish an empty input.
     await press_key(dut, KEY_D)
 
     check_digit_count(dut, 0)
     assert int(dut.display_valid.value) == 0
 
-    # Invalid binary digits must be ignored.
+
     await press_key(dut, 2)
     await press_key(dut, 7)
 
-    # Letters A, B and C are also ignored during digit input.
     await press_key(dut, KEY_A)
     await press_key(dut, KEY_B)
     await press_key(dut, KEY_C)
 
     check_digit_count(dut, 0)
 
-    # Enter 1011.
+
     await enter_digits(dut, [1, 0, 1, 1])
 
     check_digit_count(dut, 4)
 
-    # Finish input.
     await press_key(dut, KEY_D)
 
     result = await wait_for_result(dut)
@@ -226,17 +192,11 @@ async def test_state_machine(dut) -> None:
     check_result(dut, 0xB)
 
 
-    # -----------------------------------------------------------
-    # 3. Octal input: B -> 7777 -> D
-    #
-    # 7777 (octal) = 4095 (decimal) = FFF (hexadecimal)
-    # -----------------------------------------------------------
 
     await return_to_start(dut)
 
     await select_base(dut, KEY_B)
 
-    # Invalid octal digits must be ignored.
     await press_key(dut, 8)
     await press_key(dut, 9)
 
@@ -253,12 +213,6 @@ async def test_state_machine(dut) -> None:
     check_result(dut, 0xFFF)
 
 
-    # -----------------------------------------------------------
-    # 4. Decimal input: C -> 12345 -> D
-    #
-    # 12345 (decimal) = 3039 (hexadecimal)
-    # -----------------------------------------------------------
-
     await return_to_start(dut)
 
     await select_base(dut, KEY_C)
@@ -274,10 +228,6 @@ async def test_state_machine(dut) -> None:
     check_result(dut, 0x3039)
 
 
-    # -----------------------------------------------------------
-    # 5. Reset during input
-    # -----------------------------------------------------------
-
     await return_to_start(dut)
 
     await select_base(dut, KEY_C)
@@ -286,7 +236,6 @@ async def test_state_machine(dut) -> None:
 
     check_digit_count(dut, 4)
 
-    # Press # to reset.
     await press_key(dut, KEY_HASH)
 
     check_digit_count(dut, 0)
@@ -295,31 +244,17 @@ async def test_state_machine(dut) -> None:
     assert int(dut.display_hex.value) == 0
 
 
-    # -----------------------------------------------------------
-    # 6. Automatic completion after 16 binary digits
-    #
-    # 1111111111111111 (binary) = FFFF (hexadecimal)
-    # -----------------------------------------------------------
-
     await select_base(dut, KEY_A)
 
     await enter_digits(dut, [1] * 16)
 
     check_digit_count(dut, 16)
 
-    # No D key is pressed.
-    # The processor must start automatically.
 
     result = await wait_for_result(dut)
 
     check_result(dut, 0xFFFF)
 
-
-    # -----------------------------------------------------------
-    # 7. Automatic completion after 16 octal digits
-    #
-    # 7777777777777777 (octal) = FFFFFFFFFFFF (hexadecimal)
-    # -----------------------------------------------------------
 
     await return_to_start(dut)
 
@@ -334,13 +269,6 @@ async def test_state_machine(dut) -> None:
     check_result(dut, 0x0000FFFFFFFFFFFF)
 
 
-    # -----------------------------------------------------------
-    # 8. Automatic completion after 16 decimal digits
-    #
-    # 9999999999999999 (decimal)
-    # = 002386F26FC0FFFF (hexadecimal)
-    # -----------------------------------------------------------
-
     await return_to_start(dut)
 
     await select_base(dut, KEY_C)
@@ -353,10 +281,6 @@ async def test_state_machine(dut) -> None:
 
     check_result(dut, 0x002386F26FC0FFFF)
 
-
-    # -----------------------------------------------------------
-    # 9. Reset while displaying the result
-    # -----------------------------------------------------------
 
     await press_key(dut, KEY_HASH)
 
